@@ -12,7 +12,7 @@ from . import settings as S
 from . import tools
 
 router = APIRouter()
-KNOWLEDGE = (Path(__file__).parent / "knowledge.md").read_text()
+KNOWLEDGE = (Path(__file__).parent / "knowledge.md").read_text(encoding="utf-8")
 MAX_ROUNDS = 6
 
 

@@ -2,6 +2,7 @@
 REM Stem and Remix Studio launcher for Windows. First run installs everything (all free); later runs just start.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
+set PYTHONUTF8=1
 if "%STEM_STUDIO_PORT%"=="" set STEM_STUDIO_PORT=8796
 
 REM ---- ffmpeg (required) and Rubber Band (optional) via winget

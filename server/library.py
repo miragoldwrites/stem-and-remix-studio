@@ -34,7 +34,7 @@ def _meta(tid: str) -> dict:
     p = TRACKS / tid / "meta.json"
     if not p.exists():
         raise HTTPException(404, "track not found")
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def _safe(s: str) -> str:
@@ -54,7 +54,7 @@ def list_setlists():
     out = []
     for p in SETLISTS.glob("*.json"):
         try:
-            out.append(json.loads(p.read_text()))
+            out.append(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             pass
     return sorted(out, key=lambda s: s.get("updated", 0), reverse=True)
@@ -65,19 +65,19 @@ def new_setlist(body: dict):
     sid = uuid.uuid4().hex[:10]
     s = {"id": sid, "name": str(body.get("name") or "New set")[:100], "tracks": list(body.get("tracks") or []),
          "notes": "", "updated": time.time()}
-    (SETLISTS / f"{sid}.json").write_text(json.dumps(s, indent=2))
+    (SETLISTS / f"{sid}.json").write_text(json.dumps(s, indent=2), encoding="utf-8")
     return s
 
 
 @router.put("/api/setlists/{sid}")
 def save_setlist(sid: str, body: dict):
     p = SETLISTS / f"{_sid(sid)}.json"
-    s = json.loads(p.read_text()) if p.exists() else {"id": sid}
+    s = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"id": sid}
     for k in ("name", "tracks", "notes"):
         if k in body:
             s[k] = body[k]
     s["updated"] = time.time()
-    p.write_text(json.dumps(s, indent=2))
+    p.write_text(json.dumps(s, indent=2), encoding="utf-8")
     return s
 
 
@@ -93,7 +93,7 @@ WORDS_FILE = Path(__file__).parent / "explicit_words.txt"
 
 
 def _word_list() -> list[str]:
-    base = [w.strip().lower() for w in WORDS_FILE.read_text().splitlines() if w.strip() and not w.startswith("#")]
+    base = [w.strip().lower() for w in WORDS_FILE.read_text(encoding="utf-8").splitlines() if w.strip() and not w.startswith("#")]
     extra = [w.strip().lower() for w in (S.load().get("clean_words") or "").split(",") if w.strip()]
     return base + extra
 
@@ -166,9 +166,9 @@ def transcribe(tid: str) -> dict:
             if ws:
                 lines.append({"s": ws[0]["s"], "e": ws[-1]["e"], "words": ws})
     lyrics = _flag({"lines": lines, "edited": False, "made": time.time()})
-    _lyrics_path(tid).write_text(json.dumps(lyrics))
+    _lyrics_path(tid).write_text(json.dumps(lyrics), encoding="utf-8")
     p = TRACKS / tid / "meta.json"
-    mm = json.loads(p.read_text()); mm["has_lyrics"] = True; p.write_text(json.dumps(mm, indent=2))
+    mm = json.loads(p.read_text(encoding="utf-8")); mm["has_lyrics"] = True; p.write_text(json.dumps(mm, indent=2), encoding="utf-8")
     return lyrics
 
 
@@ -178,7 +178,7 @@ def get_lyrics(tid: str):
     p = _lyrics_path(tid)
     if not p.exists():
         return {"lines": None}
-    return _flag(json.loads(p.read_text()))
+    return _flag(json.loads(p.read_text(encoding="utf-8")))
 
 
 @router.post("/api/tracks/{tid}/lyrics")
@@ -195,7 +195,7 @@ def save_lyrics(tid: str, body: dict):
         if ws:
             lines.append({"s": ws[0]["s"], "e": ws[-1]["e"], "words": ws})
     lyrics = _flag({"lines": lines, "edited": True, "made": time.time()})
-    _lyrics_path(tid).write_text(json.dumps(lyrics))
+    _lyrics_path(tid).write_text(json.dumps(lyrics), encoding="utf-8")
     return lyrics
 
 
@@ -203,7 +203,7 @@ def save_lyrics(tid: str, body: dict):
 def find_explicit(tid: str):
     """List explicit words with their times (uses the saved lyrics, or transcribes first)."""
     p = _lyrics_path(tid)
-    lyrics = _flag(json.loads(p.read_text())) if p.exists() else transcribe(tid)
+    lyrics = _flag(json.loads(p.read_text(encoding="utf-8"))) if p.exists() else transcribe(tid)
     hits, n = [], 0
     for ln in lyrics["lines"]:
         for w in ln["words"]:
@@ -297,7 +297,7 @@ def make_clean(tid: str, body: dict):
     write_meta(nid, meta)
     # remember the marks on the original so they can be adjusted later
     p = src / "meta.json"
-    m2 = json.loads(p.read_text()); m2["clean_regions"] = regions; p.write_text(json.dumps(m2, indent=2))
+    m2 = json.loads(p.read_text(encoding="utf-8")); m2["clean_regions"] = regions; p.write_text(json.dumps(m2, indent=2), encoding="utf-8")
     return meta
 
 

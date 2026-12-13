@@ -45,14 +45,14 @@ def read_meta(tid: str) -> dict:
     p = tdir(tid) / "meta.json"
     if not p.exists():
         raise HTTPException(404, "track not found")
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def write_meta(tid: str, meta: dict) -> None:
     with _lock:
         p = tdir(tid) / "meta.json"
         tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(meta, indent=2))
+        tmp.write_text(json.dumps(meta, indent=2), encoding="utf-8")
         tmp.replace(p)
 
 
@@ -172,7 +172,7 @@ def _backfill_levels() -> None:
     """Older tracks: measure loudness once so they can be level-matched."""
     for p in sorted(TRACKS.glob("*/meta.json")):
         try:
-            m = json.loads(p.read_text())
+            m = json.loads(p.read_text(encoding="utf-8"))
             if m.get("status") != "done" or "gain_db" in (m.get("analysis") or {}):
                 continue
             info = analysis.level_info(p.parent / "mix.wav")
@@ -193,7 +193,7 @@ def _startup() -> None:
         print("starter kit skipped:", e)
     # Re-queue anything interrupted by a restart
     for p in sorted(TRACKS.glob("*/meta.json")):
-        m = json.loads(p.read_text())
+        m = json.loads(p.read_text(encoding="utf-8"))
         if m.get("status") not in ("done", "error"):
             _jobs.put(m["id"])
 
@@ -240,7 +240,7 @@ def list_tracks():
     out = []
     for p in TRACKS.glob("*/meta.json"):
         try:
-            out.append(json.loads(p.read_text()))
+            out.append(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             continue
     out.sort(key=lambda m: m.get("created", 0), reverse=True)

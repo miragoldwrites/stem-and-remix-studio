@@ -25,14 +25,14 @@ COLORS = ["#ff5c8a", "#ffb020", "#4cc9f0", "#9b5de5", "#00f5a0", "#f9c74f", "#f1
 
 def _read() -> list[dict]:
     try:
-        return json.loads(META.read_text()) if META.exists() else []
+        return json.loads(META.read_text(encoding="utf-8")) if META.exists() else []
     except Exception:
         return []
 
 
 def _write(items: list[dict]) -> None:
     tmp = META.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, indent=2))
+    tmp.write_text(json.dumps(items, indent=2), encoding="utf-8")
     tmp.replace(META)
 
 
@@ -273,7 +273,7 @@ def list_projects():
     out = []
     for p in sorted(PROJECTS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
         try:
-            d = json.loads(p.read_text())
+            d = json.loads(p.read_text(encoding="utf-8"))
             out.append({"id": p.stem, "name": d.get("name", p.stem) + (" (autosave)" if p.stem == "autosave" else ""),
                         "clips": len(d.get("clips", [])), "bpm": d.get("bpm")})
         except Exception:
@@ -288,14 +288,14 @@ def get_project(pid: str):
         if pid == "autosave":
             return {}
         raise HTTPException(404)
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 @router.put("/api/projects/{pid}")
 def put_project(pid: str, body: dict):
     p = PROJECTS / f"{_pid(pid)}.json"
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(body))
+    tmp.write_text(json.dumps(body), encoding="utf-8")
     tmp.replace(p)
     return {"ok": True}
 

@@ -15,7 +15,7 @@ def _tracks() -> list[dict]:
     out = []
     for p in TRACKS.glob("*/meta.json"):
         try:
-            out.append(json.loads(p.read_text()))
+            out.append(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             pass
     return sorted(out, key=lambda m: m.get("created", 0), reverse=True)

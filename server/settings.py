@@ -57,7 +57,7 @@ def _merge(base: dict, extra: dict) -> dict:
 def load() -> dict:
     with _lock:
         try:
-            raw = json.loads(FILE.read_text()) if FILE.exists() else {}
+            raw = json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else {}
         except Exception:
             raw = {}
     s = _merge(DEFAULTS, raw)
@@ -69,7 +69,7 @@ def load() -> dict:
 def save(s: dict) -> None:
     with _lock:
         tmp = FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(s, indent=2))
+        tmp.write_text(json.dumps(s, indent=2), encoding="utf-8")
         tmp.replace(FILE)
 
 

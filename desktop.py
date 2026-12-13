@@ -68,6 +68,7 @@ def _prepare_environment() -> None:
     """Where songs and settings live, a writable cache, and the bundled ffmpeg."""
     data = _data_dir()
     os.environ["STEM_STUDIO_DATA"] = str(data)
+    os.environ.setdefault("PYTHONUTF8", "1")  # the stem splitter's own process reads and writes UTF-8 too
     cache = data / ".cache"
     cache.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("NUMBA_CACHE_DIR", str(cache / "numba"))
@@ -292,4 +293,20 @@ def main() -> int:
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
-    sys.exit(main())
+    try:
+        code = main()
+    except BaseException as e:  # noqa: BLE001 - never leave a frozen, invisible process behind
+        if isinstance(e, SystemExit):
+            raise
+        import traceback
+        msg = traceback.format_exc()
+        print(msg, file=sys.stderr, flush=True)
+        _trace("crashed:\n" + msg)
+        try:
+            log = _data_dir() / "startup-error.log"
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_text(msg, encoding="utf-8")
+        except Exception:
+            pass
+        os._exit(1)
+    sys.exit(code)

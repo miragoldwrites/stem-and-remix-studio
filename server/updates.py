@@ -160,7 +160,7 @@ OLD={json.dumps(str(bundle))}; NEW={json.dumps(str(staged))}; BAK="$OLD.old"
 rm -rf "$BAK"
 if mv "$OLD" "$BAK" && mv "$NEW" "$OLD"; then rm -rf "$BAK"; else [ -d "$BAK" ] && [ ! -d "$OLD" ] && mv "$BAK" "$OLD"; fi
 open "$OLD"
-""")
+""", encoding="utf-8")
     script.chmod(0o755)
     subprocess.Popen(["/bin/bash", str(script)], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)

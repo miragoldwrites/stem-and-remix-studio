@@ -36,12 +36,12 @@ def ddir(did: str) -> Path:
 
 
 def _read(did: str) -> dict:
-    return json.loads((ddir(did) / "job.json").read_text())
+    return json.loads((ddir(did) / "job.json").read_text(encoding="utf-8"))
 
 
 def _write(did: str, job: dict) -> None:
     p = ddir(did) / "job.json"; tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(job, indent=2)); tmp.replace(p)
+    tmp.write_text(json.dumps(job, indent=2), encoding="utf-8"); tmp.replace(p)
 
 
 def _upd(did: str, **kw) -> dict:
@@ -294,7 +294,7 @@ def list_deliveries():
     out = []
     for p in DELIVERIES.glob("*/job.json"):
         try:
-            out.append(json.loads(p.read_text()))
+            out.append(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             continue
     return sorted(out, key=lambda j: j.get("created", 0), reverse=True)
