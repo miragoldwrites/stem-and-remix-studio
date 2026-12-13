@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25' r='75%25'%3E%3Cstop offset='0' stop-color='%23a8ffd9'/%3E%3Cstop offset='1' stop-color='%2300c97f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath d='M16 38v-6a16 16 0 0 1 32 0v6' fill='none' stroke='%230b3d2a' stroke-width='4.5' stroke-linecap='round'/%3E%3Crect x='12' y='35' width='10' height='14' rx='4' fill='%230b3d2a'/%3E%3Crect x='42' y='35' width='10' height='14' rx='4' fill='%230b3d2a'/%3E%3C/svg%3E"><circle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%2300f5a0%22/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem & Remix Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◉</span> Stem & Remix Studio</div>
+  <nav class="tabs">
+    <button data-view="library" class="active">Library</button>
+    <button data-view="stems">Stems</button>
+    <button data-view="remix">Remix</button>
+    <button data-view="sampler">Sampler</button>
+    <button data-view="dj">DJ</button>
+    <button data-view="deliver">Deliver</button>
+  </nav>
+  <div id="health" class="health"></div>
+  <button id="micTop" class="btn sm" title="Talk over the music (auto-ducks)">🎙 Mic</button>
+  <button id="chatToggle" class="btn sm">💬 Assistant</button>
+  <button id="settingsBtn" class="btn sm ghost" title="Settings">⚙</button>
+</header>
+
+<main>
+  <!-- LIBRARY -->
+  <section id="view-library" class="view active">
+    <div id="dropzone" class="dropzone">
+      <div class="dz-title">Drop songs here</div>
+      <div class="dz-sub">MP3, WAV, FLAC, M4A, OGG… or <label class="linkish">browse<input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.aiff" multiple hidden></label></div>
+      <div class="dz-opts">
+        <label>Split into
+          <select id="stemSet">
+            <option value="4">4 stems: vocals · drums · bass · other</option>
+            <option value="6">6 stems: + guitar · piano</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="lib-head">
+      <h2>Tracks</h2>
+      <div class="row-gap">
+        <select id="libSort">
+          <option value="new">Newest first</option>
+          <option value="title">Title A–Z</option>
+          <option value="bpm">BPM</option>
+          <option value="key">Key (Camelot)</option>
+        </select>
+        <input id="libSearch" placeholder="Search…">
+        <button id="exportBtn" class="btn sm">⇪ Export to Rekordbox / Serato</button>
+      </div>
+    </div>
+    <div id="trackList" class="track-list"></div>
+  </section>
+
+  <!-- STEMS -->
+  <section id="view-stems" class="view">
+    <div class="toolbar">
+      <select id="stemsTrack"></select>
+      <button id="stemsPlay" class="btn primary">▶ Play</button>
+      <button id="stemsStop" class="btn">■</button>
+      <span id="stemsTime" class="mono">0:00 / 0:00</span>
+      <span class="spacer"></span>
+      <button id="stemsExport" class="btn">⤓ Export current mix (WAV)</button>
+      <button id="stemsDeliver" class="btn">➜ Deliver</button>
+      <button id="lyricsToggle" class="btn tog2">📝 Lyrics</button>
+      <button id="notesToggle" class="btn tog2">🎹 Notes</button>
+      <button id="cleanToggle" class="btn tog2">🧼 Clean edit</button>
+    </div>
+    <div id="stemsInfo" class="info-row"></div>
+    <div id="chordBar" class="chord-bar"></div>
+    <div id="notesPanel" class="card notes-panel" style="display:none">
+      <div class="row-gap">
+        <h3 style="margin:0">🎹 Notes</h3>
+        <select id="nrStem"></select>
+        <div class="seg" id="nrView"><button data-v="roll" class="on">Piano roll</button><button data-v="sheet">Sheet music</button></div>
+        <span id="nrHint" class="small dim">Click to play from there · scroll to zoom</span>
+        <span class="spacer"></span>
+        <span id="nrNow" class="mono nr-now"></span>
+        <label><input type="checkbox" id="nrFollow" checked> Follow playback</label>
+      </div>
+      <canvas id="nrCanvas" class="nr-canvas"></canvas>
+      <div id="nrSheetBar" class="row-gap" style="display:none">
+        <span class="small dim">Computer-transcribed from the audio — a great starting point; tidy it up in MuseScore (free) if you need it exact.</span>
+        <span class="spacer"></span>
+        <label>Size <input type="range" id="nrZoom" min="0.5" max="1.5" step="0.05" value="0.85"></label>
+        <a id="nrXml" class="btn xs" download>⤓ MusicXML (MuseScore, Sibelius…)</a>
+        <button id="nrPrint" class="btn xs">🖨 Print / Save PDF</button>
+      </div>
+      <div id="nrSheet" class="nr-sheet" style="display:none"></div>
+    </div>
+    <div id="lyricsPanel" class="card lyrics-panel" style="display:none">
+      <div class="row-gap">
+        <h3 style="margin:0">📝 Lyrics</h3>
+        <span class="small dim">Click a word to jump there · drag across words to select · double-click a word to fix it</span>
+        <span class="spacer"></span>
+        <button id="lyMake" class="btn xs accent">Transcribe lyrics (AI)</button>
+        <button id="lyTxt" class="btn xs">⤓ Lyrics .txt</button>
+        <button id="lyLrc" class="btn xs" title="Synced lyrics file for music players and karaoke apps">⤓ Synced .lrc</button>
+      </div>
+      <div id="lySel" class="row-gap ly-actions" style="display:none">
+        <span class="ly-quote">“<span id="lySelText"></span>”</span>
+        <button class="btn xs" data-ly="play">▶ Play</button>
+        <button class="btn xs" data-ly="clean">🧼 Mark for clean edit</button>
+        <button class="btn xs" data-ly="pad">🎛 Make a sampler pad</button>
+        <button class="btn xs ghost" data-ly="clear">Clear</button>
+      </div>
+      <div id="lyStatus" class="small status-line"></div>
+      <div id="lyText" class="ly-text"></div>
+    </div>
+    <div id="cleanPanel" class="card clean-panel" style="display:none">
+      <div class="row-gap">
+        <h3 style="margin:0">🧼 Clean edit</h3>
+        <span class="small dim">Drag across the <b>vocals</b> waveform to mark a word, or let the AI find explicit words.</span>
+        <span class="spacer"></span>
+        <button id="cleanFind" class="btn xs accent">🔎 Find explicit words (AI)</button>
+        <label>New marks <select id="cleanMode"><option value="mute">Mute</option><option value="reverse">Reverse</option><option value="bleep">Bleep</option></select></label>
+        <label><input type="checkbox" id="cleanPreview" checked> Preview (mutes marks while playing)</label>
+        <button id="cleanMake" class="btn primary xs">Create clean version</button>
+      </div>
+      <div id="cleanStatus" class="small status-line"></div>
+      <div id="cleanList" class="clean-list"></div>
+    </div>
+    <div id="stemRows" class="stem-rows"></div>
+    <div id="stemsDownloads" class="downloads"></div>
+  </section>
+
+  <!-- REMIX -->
+  <section id="view-remix" class="view">
+    <div class="toolbar">
+      <b id="rxName" class="proj-name">Untitled remix</b>
+      <button id="rxNew" class="btn xs">New</button>
+      <button id="rxOpen" class="btn xs">Open</button>
+      <button id="rxSave" class="btn xs">Save</button>
+      <span id="rxSaved" class="dim small"></span>
+      <span class="divider"></span>
+      <label>Tempo <input id="rxBpm" type="number" step="0.1" min="60" max="200" value="120"></label>
+      <label>Key <select id="rxKey"></select></label>
+      <label title="0 = as long as the clips">Bars <input id="rxBars" type="number" min="0" max="1024" value="0"></label>
+      <label>Snap <select id="rxSnap">
+        <option value="4">Bar</option><option value="1" selected>Beat</option><option value="0.5">½ beat</option><option value="0.25">¼ beat</option><option value="0">Off</option>
+      </select></label>
+      <span class="spacer"></span>
+      <button id="rxExport" class="btn">⤓ Export WAV</button>
+      <button id="rxDeliver" class="btn accent">➜ Deliver</button>
+    </div>
+    <div class="toolbar sub">
+      <button id="rxPlay" class="btn primary">▶ Play</button>
+      <button id="rxStop" class="btn">■</button>
+      <span id="rxTime" class="mono">0:00</span>
+      <button id="rxUndo" class="btn xs" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
+      <button id="rxRedo" class="btn xs" title="Redo (Ctrl/Cmd+Shift+Z)">↷ Redo</button>
+      <button id="rxVol" class="btn xs tog2" title="Draw volume curves on clips (V)">✎ Volume</button>
+      <button id="rxFit" class="btn xs" title="Zoom to fit">⤢ Fit</button>
+      <span class="divider"></span>
+      <select id="rxAddTrack"></select>
+      <select id="rxAddStem"></select>
+      <button id="rxAdd" class="btn xs">+ Part</button>
+      <button id="rxAddAll" class="btn xs">+ Whole song</button>
+      <select id="rxSample"><option value="">Sample…</option></select>
+      <button id="rxAddSample" class="btn xs">+ Sample at playhead</button>
+      <span class="divider"></span>
+      <label>⚡ Vocals from <select id="mashA"></select></label>
+      <label>over <select id="mashB"></select></label>
+      <button id="mashGo" class="btn xs accent">Mash</button>
+    </div>
+    <div id="rxRangeBox" class="range-box">
+      <span id="rxRangeLabel"></span>
+      <button id="rxDupRange" class="btn xs">⧉ Duplicate these bars</button>
+      <button id="rxDelRange" class="btn xs">✂ Delete these bars</button>
+      <button id="rxClearRange" class="btn xs ghost">Clear</button>
+    </div>
+    <div id="rxStatus" class="status-line"></div>
+    <div class="arranger">
+      <div id="rxLaneHeads" class="lane-heads"></div>
+      <canvas id="rxTimeline" class="timeline"></canvas>
+    </div>
+    <div id="rxInspector" class="inspector"></div>
+    <div class="hint small">Drag clips to move (Alt/Option-drag copies) · drag the right edge to trim · drag the white corner squares for fades ·
+      <b>S</b> split · <b>R</b> reverse · <b>Ctrl/Cmd+C / V / D</b> copy, paste, duplicate · <b>Delete</b> · <b>Ctrl/Cmd+Z</b> undo ·
+      Ctrl/Cmd+scroll to zoom</div>
+  </section>
+
+  <!-- SAMPLER -->
+  <section id="view-sampler" class="view">
+    <div class="sampler">
+      <div class="pads-col">
+        <div class="toolbar">
+          <b>Pads</b>
+          <span class="dim small">Click or press the key to play · ✎ to edit</span>
+          <span class="spacer"></span>
+          <label>Quantize <select id="padQuant"><option value="0">Off</option><option value="1">Beat</option><option value="4">Bar</option></select></label>
+          <button id="padsStop" class="btn xs">■ Stop all</button>
+        </div>
+        <div id="padGrid" class="pad-grid"></div>
+        <div class="card">
+          <h3>🎙 Record</h3>
+          <div class="row-gap">
+            <select id="micSelect"></select>
+            <label><input type="checkbox" id="recTrim" checked> Trim silence</label>
+            <label><input type="checkbox" id="recCount"> 1-bar count-in</label>
+          </div>
+          <div class="row-gap">
+            <button id="recPad" class="btn rec">● Record into selected pad</button>
+            <label class="btn xs">⤒ Upload a sound<input type="file" id="sampleUpload" accept="audio/*" hidden multiple></label>
+          </div>
+          <canvas id="recMeter" class="meter"></canvas>
+          <div id="recStatus" class="small dim"></div>
+        </div>
+      </div>
+      <div class="edit-col">
+        <div class="card" id="padEditor"></div>
+        <div class="card">
+          <h3>🔁 Looper</h3>
+          <div class="row-gap">
+            <label>Tempo from <select id="loopTempoSrc"><option value="dj">DJ deck playing</option><option value="remix">Remix tempo</option><option value="manual">Manual</option></select></label>
+            <input id="loopBpm" type="number" value="120" step="0.1">
+            <label>Length <select id="loopBars"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
+            <label><input type="checkbox" id="loopClick" checked> Click</label>
+          </div>
+          <div class="row-gap">
+            <button id="loopRec" class="btn rec">● Record</button>
+            <button id="loopDub" class="btn">＋ Overdub</button>
+            <button id="loopPlay" class="btn">▶ Play</button>
+            <button id="loopUndo" class="btn xs">↶ Undo layer</button>
+            <button id="loopClear" class="btn xs ghost">Clear</button>
+            <button id="loopSave" class="btn xs">Save to pad</button>
+          </div>
+          <canvas id="loopCanvas" class="loopcv"></canvas>
+          <div id="loopStatus" class="small dim"></div>
+        </div>
+        <div class="card">
+          <h3>🏷 Producer tag</h3>
+          <div class="row-gap">
+            <select id="tagSample"></select>
+            <label>Volume <input id="tagVol" type="range" min="0" max="1.5" step="0.01" value="1"></label>
+            <label><input type="checkbox" id="tagOn"> Add to the start of remix exports &amp; deliveries</label>
+          </div>
+          <div class="small dim">Record your tag (e.g. "Mixed by …") into a pad first, then pick it here.</div>
+        </div>
+        <div class="card">
+          <h3>Sound library</h3>
+          <div id="sampleList" class="sample-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DJ -->
+  <section id="view-dj" class="view">
+    <div class="decks">
+      <div class="deck" id="deckA"></div>
+      <div class="mixer">
+        <div class="mixer-title">MIXER</div>
+        <div id="keyMatch" class="keymatch"></div>
+        <label class="vlabel">Master<input id="master" type="range" min="0" max="1.2" step="0.01" value="0.9"></label>
+        <div class="chfaders">
+          <label>A<input id="faderA" type="range" min="0" max="1" step="0.001" value="1" orient="vertical"></label>
+          <label>B<input id="faderB" type="range" min="0" max="1" step="0.001" value="1" orient="vertical"></label>
+        </div>
+        <div class="xfade">
+          <span>A</span><input id="xfader" type="range" min="0" max="1" step="0.001" value="0.5"><span>B</span>
+        </div>
+        <div class="browse"><span class="small dim">BROWSE (controller)</span><div id="browseSel">—</div></div>
+        <div class="row-gap center">
+          <button id="autoMix" class="btn xs" title="Blend to the other deck over the chosen bars">Auto-mix</button>
+          <select id="autoBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option><option value="32">32 bars</option></select>
+        </div>
+        <button id="recBtn" class="btn rec">● REC SET</button>
+        <div id="recInfo" class="small"></div>
+        <div class="small hint">Keys: <b>Space</b> play A · <b>Enter</b> play B · <b>1-4</b> A cues · <b>7-0</b> B cues · <b>←/→</b> crossfade · <b>Q–I, A–K</b> pads</div>
+      </div>
+      <div class="deck" id="deckB"></div>
+    </div>
+    <div class="pad-strip" id="djPads"></div>
+    <div class="card setlist-card">
+      <div class="row-gap">
+        <h3 style="margin:0">📋 Set list &amp; Auto-DJ</h3>
+        <select id="slPick"></select>
+        <button id="slNew" class="btn xs">New</button><button id="slRename" class="btn xs">Rename</button><button id="slDelete" class="btn xs ghost">Delete</button>
+        <span id="slTotal" class="small dim"></span>
+        <span class="spacer"></span>
+        <button id="slSmart" class="btn xs" title="Order for the smoothest key and tempo changes">✨ Smart order</button>
+        <label>Mix over <select id="slBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option><option value="32">32 bars</option></select></label>
+        <label title="Shift each new track's key to match the one playing"><input type="checkbox" id="slKey"> Match keys</label>
+        <button id="slAuto" class="btn primary">▶ Start Auto-DJ</button>
+      </div>
+      <div class="row-gap"><select id="slAddTrack"></select><button id="slAdd" class="btn xs">+ Add to set</button><span id="slStatus" class="small status-line" style="margin:0"></span></div>
+      <div id="slList" class="sl-list"></div>
+    </div>
+    <div class="card ctl-card">
+      <div class="row-gap"><h3 style="margin:0">🎛 Controller &amp; audio output</h3><span id="midiStatus" class="small dim"></span><span class="spacer"></span>
+        <button id="ctlToggle" class="btn xs">Show</button></div>
+      <div id="ctlBody" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- DELIVER -->
+  <section id="view-deliver" class="view">
+    <div class="deliver">
+      <div class="dl-col">
+        <div class="card">
+          <h3>1 · Audio</h3>
+          <div class="row-gap">
+            <select id="dlTrack"></select>
+            <button id="dlUseTrack" class="btn xs">Use this track</button>
+            <label class="btn xs">⤒ Upload a finished mix<input type="file" id="dlUpload" accept="audio/*" hidden></label>
+          </div>
+          <div class="small dim">Or press <b>➜ Deliver</b> on the Remix or Stems tab, or after recording a DJ set.</div>
+          <div id="dlSourceName" class="dl-src"></div>
+          <canvas id="dlWave" class="dl-wave"></canvas>
+          <div class="row-gap">
+            <button id="dlPlay" class="btn xs">▶ Preview</button>
+            <label>Start <input id="dlStart" type="number" step="0.1" min="0" value="0"> s</label>
+            <label>End <input id="dlEnd" type="number" step="0.1" min="0" value="0"> s</label>
+            <label>Fade in <input id="dlFadeIn" type="number" step="0.5" min="0" value="0"> s</label>
+            <label>Fade out <input id="dlFadeOut" type="number" step="0.5" min="0" value="3"> s</label>
+          </div>
+          <div class="row-gap">
+            <label>Loudness <select id="dlLoud">
+              <option value="-14">Streaming / phones (−14 LUFS)</option>
+              <option value="-9">Loud — club / party (−9 LUFS)</option>
+              <option value="-16">Gentle (−16 LUFS)</option>
+              <option value="off">Leave as mixed</option>
+            </select></label>
+            <label><input type="checkbox" id="dlTag"> Producer tag at start</label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>2 · Details <span class="dim small">(shown on the client's phone / player)</span></h3>
+          <div class="form-grid">
+            <label>Song title <input id="dlTitle" placeholder="First Dance"></label>
+            <label>For (client) <input id="dlClient" placeholder="Sarah &amp; James"></label>
+            <label>Event <input id="dlEvent" placeholder="Wedding"></label>
+            <label>Mixed by <input id="dlArtist" placeholder="Your DJ name"></label>
+            <label>Date <input id="dlDate" type="date"></label>
+            <label>Note <input id="dlNote" placeholder="Congratulations!"></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>5 · Export</h3>
+          <div class="row-gap">
+            <label><input type="checkbox" id="outMp3" checked> MP3 with cover</label>
+            <label><input type="checkbox" id="outM4a" checked> M4A (Apple) with cover</label>
+            <label><input type="checkbox" id="outWav"> WAV (no cover)</label>
+            <label><input type="checkbox" id="outMp4" checked> Video (MP4)</label>
+            <label><input type="checkbox" id="outCover" checked> Cover image</label>
+          </div>
+          <button id="dlGo" class="btn primary big">Create delivery</button>
+          <div id="dlJob" class="dl-job"></div>
+        </div>
+        <div class="card">
+          <h3>Past deliveries</h3>
+          <div id="dlHistory"></div>
+        </div>
+      </div>
+      <div class="dl-col">
+        <div class="card">
+          <h3>3 · Cover art</h3>
+          <div class="seg" id="coverModes">
+            <button data-m="template" class="on">Template</button><button data-m="photo">Photo</button><button data-m="ai">AI</button>
+          </div>
+          <div id="coverControls"></div>
+          <canvas id="coverCanvas" class="cover-cv" width="1400" height="1400"></canvas>
+        </div>
+        <div class="card">
+          <h3>4 · Video</h3>
+          <div class="row-gap">
+            <label>Shape <select id="vShape">
+              <option value="square">Square 1:1 (feeds)</option>
+              <option value="vertical">Vertical 9:16 (Reels, TikTok, Stories)</option>
+              <option value="wide">Wide 16:9 (YouTube, TV)</option>
+            </select></label>
+            <label>Motion <select id="vMotion">
+              <option value="zoom">Slow zoom</option><option value="still">Still</option>
+            </select></label>
+            <label>Visualizer <select id="vViz">
+              <option value="wave">Waveform</option><option value="bars">Spectrum bars</option><option value="none">None</option>
+            </select></label>
+            <label>Color <input id="vVizColor" type="color" value="#ffffff"></label>
+          </div>
+          <div class="row-gap">
+            <label>Video covers <select id="vRange">
+              <option value="all">The whole song</option>
+              <option value="clip">Just a clip…</option>
+            </select></label>
+            <label class="vclip">From <input id="vFrom" type="number" min="0" step="0.5" value="0"> s</label>
+            <label class="vclip">Length <input id="vLen" type="number" min="5" step="1" value="30"> s</label>
+            <label><input type="checkbox" id="vText" checked> Show title &amp; names</label>
+            <label><input type="checkbox" id="vFade" checked> Fade from/to black</label>
+          </div>
+          <canvas id="frameCanvas" class="frame-cv"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- CHAT -->
+<aside id="chat" class="chat">
+  <div class="chat-head">
+    <b>💬 Studio Assistant</b>
+    <span id="chatModel" class="dim small"></span>
+    <span class="spacer"></span>
+    <button id="chatClear" class="btn xs ghost" title="New conversation">New</button>
+    <button id="chatClose" class="btn xs ghost">✕</button>
+  </div>
+  <div id="chatLog" class="chat-log"></div>
+  <form id="chatForm" class="chat-form">
+    <textarea id="chatInput" rows="2" placeholder="Ask anything about Stem & Remix Studio, or tell it what to do…"></textarea>
+    <button class="btn primary">Send</button>
+  </form>
+</aside>
+
+<!-- SETTINGS -->
+<div id="settings" class="modal">
+  <div class="modal-box">
+    <div class="modal-head"><b>Settings</b><span class="spacer"></span><button id="settingsClose" class="btn xs ghost">✕</button></div>
+    <div id="settingsBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="exportModal" class="modal">
+  <div class="modal-box">
+    <div class="modal-head"><b>⇪ Export to Rekordbox / Serato</b><span class="spacer"></span><button id="exClose" class="btn xs ghost">✕</button></div>
+    <div id="exBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="audio.js"></script>
+<script src="fx.js"></script>
+<script src="app.js"></script>
+<script src="sampler.js"></script>
+<script src="stems.js"></script>
+<script src="lyrics.js"></script>
+<script src="notes.js"></script>
+<script src="remix.js"></script>
+<script src="dj.js"></script>
+<script src="midi.js"></script>
+<script src="setlist.js"></script>
+<script src="export.js"></script>
+<script src="deliver.js"></script>
+<script src="chat.js"></script>
+<script src="update-banner.js"></script>
+</body>
+</html>
