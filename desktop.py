@@ -133,15 +133,22 @@ def _selftest(url: str) -> int:
     import numpy as np
     import soundfile as sf
     problems = []
+    logfile = _data_dir() / "selftest.log"
+
+    def say(line: str) -> None:
+        print(line, flush=True)
+        with open(logfile, "a", encoding="utf-8") as f:  # readable even if the run is stopped part-way
+            f.write(line + "\n")
 
     def check(name, fn):
         t = time.time()
+        say(f"  ...  {name}")
         try:
             fn()
-            print(f"  ok   {name} ({time.time() - t:.1f}s)", flush=True)
+            say(f"  ok   {name} ({time.time() - t:.1f}s)")
         except Exception as e:  # noqa: BLE001
             problems.append(name)
-            print(f"  FAIL {name}: {e!r}", flush=True)
+            say(f"  FAIL {name}: {e!r}")
 
     with urllib.request.urlopen(url + "/", timeout=5) as r:
         page = r.read().decode("utf-8", "replace")
@@ -172,7 +179,8 @@ def _selftest(url: str) -> int:
         import subprocess
         out = work / "split"
         r = subprocess.run([sys.executable, "-m", "demucs.separate", "-n", "htdemucs", "-d", "cpu", "-o", str(out),
-                            "--filename", "{stem}.{ext}", str(wav)], capture_output=True, text=True, timeout=900)
+                            "--filename", "{stem}.{ext}", str(wav)], capture_output=True, text=True, timeout=600,
+                           stdin=subprocess.DEVNULL)
         if r.returncode != 0 or not (out / "htdemucs" / "vocals.wav").exists():
             raise RuntimeError((r.stdout + r.stderr)[-800:])
     check("stem splitting (Demucs)", split)
@@ -186,7 +194,7 @@ def _selftest(url: str) -> int:
     check("sheet music engine loads", sheet_music)
 
     shutil.rmtree(work, ignore_errors=True)
-    print("selftest:", "all ok" if not problems else "FAILED: " + ", ".join(problems), flush=True)
+    say("selftest: " + ("all ok" if not problems else "FAILED: " + ", ".join(problems)))
     return 1 if problems else 0
 
 
