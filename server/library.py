@@ -407,7 +407,7 @@ def _run_export(jid: str, body: dict) -> None:
                     mix = mix / peak * 0.99
                 tmp = out.with_suffix(".wav")
                 sf.write(str(tmp), mix, sr, subtype="PCM_16")
-                subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-c:a", "pcm_s16be", str(out)], check=True)
+                subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(tmp), "-c:a", "pcm_s16be", str(out)], check=True)
                 tmp.unlink(missing_ok=True)
                 cues = (m.get("cues") or [None] * 8)[:8]
                 _tag_file(out, title, artist, float(a.get("bpm") or 0), a.get("key", ""), cues)

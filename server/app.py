@@ -126,7 +126,7 @@ def process(tid: str) -> None:
         mix = d / "mix.wav"
         update(tid, status="converting", progress=0)
         subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", str(d / meta["source_file"]), "-ac", "2", "-ar", "44100", str(mix)],
+            ["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(d / meta["source_file"]), "-ac", "2", "-ar", "44100", str(mix)],
             check=True,
         )
         update(tid, status="separating", progress=0)
@@ -366,7 +366,7 @@ async def convert(file: UploadFile = File(...), fmt: str = Form("wav")):
     src = tmpdir / f"{name}.in"
     src.write_bytes(await file.read())
     dst = tmpdir / f"Stem-Studio-set-{time.strftime('%Y%m%d-%H%M')}.{fmt}"
-    args = ["ffmpeg", "-y", "-v", "error", "-i", str(src)]
+    args = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src)]
     args += ["-b:a", "320k"] if fmt == "mp3" else ["-ar", "44100"]
     subprocess.run(args + [str(dst)], check=True)
     src.unlink(missing_ok=True)

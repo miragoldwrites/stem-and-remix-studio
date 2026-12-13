@@ -50,6 +50,16 @@ def _fix_streams() -> None:
         setattr(sys, name, stream or open(os.devnull, "w"))
 
 
+_TRACE = None
+
+
+def _trace(msg: str) -> None:
+    """Self-test only: note each startup step in selftest.log, so a stuck build shows where it stopped."""
+    if _TRACE:
+        _TRACE.write(f"{time.strftime('%H:%M:%S')} {msg}\n")
+        _TRACE.flush()
+
+
 def _data_dir() -> Path:
     return Path(os.environ.get("STEM_STUDIO_DATA") or Path.home() / "Music" / "Stem & Remix Studio Data").expanduser()
 
@@ -111,7 +121,9 @@ def _free_port(preferred: int) -> int:
 
 def _start_server(port: int):
     import uvicorn
+    _trace("loading the studio's code")
     from server.app import app
+    _trace("studio code loaded")
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", log_config=None)
     server = uvicorn.Server(config)
     threading.Thread(target=server.run, daemon=True).start()
@@ -133,12 +145,9 @@ def _selftest(url: str) -> int:
     import numpy as np
     import soundfile as sf
     problems = []
-    logfile = _data_dir() / "selftest.log"
-
     def say(line: str) -> None:
         print(line, flush=True)
-        with open(logfile, "a", encoding="utf-8") as f:  # readable even if the run is stopped part-way
-            f.write(line + "\n")
+        _trace(line)
 
     def check(name, fn):
         t = time.time()
@@ -232,24 +241,37 @@ def main() -> int:
         _prepare_environment()
         return _run_module(sys.argv[2:])
     _fix_streams()
+    selftest = "--selftest" in sys.argv
+    if selftest:
+        global _TRACE
+        _data_dir().mkdir(parents=True, exist_ok=True)
+        _TRACE = open(_data_dir() / "selftest.log", "a", encoding="utf-8")
+        import faulthandler
+        faulthandler.dump_traceback_later(240, repeat=True, file=_TRACE)  # if anything freezes, record where
+        _trace("starting")
     _prepare_environment()
+    _trace("environment ready")
     import webbrowser
 
     url = f"http://127.0.0.1:{PREFERRED_PORT}"
-    selftest = "--selftest" in sys.argv
     if not selftest and _ours(url):  # already running: just show it
         webbrowser.open(url)
         return 0
     port = _free_port(PREFERRED_PORT)
     url = f"http://127.0.0.1:{port}"
+    _trace(f"starting server on {port}")
     server = _start_server(port)
+    _trace("server thread started, waiting for it to answer")
     if not _wait_until_up(url):
+        _trace("server never answered")
         print(f"{TITLE} didn't start.", file=sys.stderr)
         return 1
+    _trace("server is up")
     if selftest:
         code = _selftest(url)
+        _trace(f"finished, code {code}")
         server.should_exit = True
-        return code
+        os._exit(code)  # don't wait on background workers
 
     webbrowser.open(url)
     try:

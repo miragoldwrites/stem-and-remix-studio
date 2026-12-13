@@ -182,7 +182,7 @@ def _trim_and_normalize(path: Path, trim: bool) -> None:
 def import_audio(src: Path, name: str, trim: bool = True, bpm: float | None = None, mode: str = "oneshot") -> dict:
     sid = uuid.uuid4().hex[:12]
     dst = SAMPLES / f"{sid}.wav"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-ac", "2", "-ar", str(SR), str(dst)], check=True)
+    subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src), "-ac", "2", "-ar", str(SR), str(dst)], check=True)
     _trim_and_normalize(dst, trim)
     meta = _new_meta(name, dst, bpm=bpm, mode=mode)
     with _lock:
